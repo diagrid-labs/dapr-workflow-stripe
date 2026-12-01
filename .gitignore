@@ -400,3 +400,6 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Shared CI scripts, checked out by the CI workflow
+.ci-shared/
