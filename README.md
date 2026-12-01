@@ -68,14 +68,30 @@ flowchart LR
 - [VSCode](https://code.visualstudio.com/)
 - [DevContainers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) Extension for VSCode
 
-The devcontainer configuration that is included in this repo contains the .NET SDK, installs the Dapr CLI, and initializes Dapr.
+The devcontainer configuration that is included in this repo contains the .NET 10 SDK, installs the Dapr CLI, and initializes Dapr with runtime 1.19.2.
 
 ### 1b. Pre-requisites to use this repo without a devcontainer
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [Dapr CLI](https://docs.dapr.io/getting-started/install-dapr-cli/)
-- [Initialize Dapr](https://docs.dapr.io/getting-started/install-dapr-selfhost/)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [Dapr CLI](https://docs.dapr.io/getting-started/install-dapr-cli/) v1.19.1 or higher, with Dapr runtime 1.19.2.
+  - If you already initialized an older Dapr version, remove it first:
+
+    ```bash
+    dapr uninstall
+    ```
+
+  - Initialize Dapr with the runtime version this demo is tested with (Docker needs to be running):
+
+    ```bash
+    dapr init --runtime-version 1.19.2
+    ```
+
+  - Check the versions. The output should show `Runtime version: 1.19.2`:
+
+    ```bash
+    dapr --version
+    ```
 
 ### 1c. Accounts required
 
@@ -94,9 +110,11 @@ Rename the `secrets.json.temp` file located in the Resources folder to `secrets.
 ```bash
 {
     "stripeKey": "sk_test_***",
-    "anthropicKey" : ""
+    "anthropicKey" : "placeholder"
 }
 ```
+
+> Both applications load every component in the Resources folder, including the Anthropic conversation component. Dapr 1.19 stops with an error at startup when `anthropicKey` is empty, so leave a placeholder value in until you add the real key in step 5.
 
 ### 3. Run the `SetupStripeWorkflowApp` application
 
@@ -138,3 +156,12 @@ dapr run --app-id meter-app --resources-path ./Resources --app-port 5255 --dapr-
 If you're using the devcontainer, open the [meterdemo.http](meterdemo.http) file and use the REST Client extension to make a request to the `MeteredActivityWorkflowApp`.
 
 Once you've made the request and verified the workflow has completed successfully, you can stop the `MeteredActivityWorkflowApp`.
+
+## Running the tests
+
+The unit tests don't need Stripe, Anthropic or Dapr to be running:
+
+```bash
+dotnet test tests/SetupStripeWorkflowApp.Tests
+dotnet test tests/MeteringDemoWorkflowApp.Tests
+```
