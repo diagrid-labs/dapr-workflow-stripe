@@ -26,10 +26,12 @@ public class MeteringDemoWorkflowTests
         Assert.True(result.IsSuccess);
         Assert.Equal(["answer 1", "answer 2"], result.Response);
 
-        _ = context.Received(1).CallActivityAsync<IdentifyCustomerOutput>(
-            nameof(IdentifyCustomer),
-            Arg.Is<object?>(i => Equals(i, new IdentifyCustomerInput("ada@example.com"))),
-            Arg.Any<WorkflowTaskOptions?>());
+        var identifyInput = context.ReceivedCalls()
+            .Where(c => c.GetMethodInfo().Name == nameof(WorkflowContext.CallActivityAsync))
+            .Select(c => (Name: (string)c.GetArguments()[0]!, Input: c.GetArguments()[1]))
+            .Single();
+        Assert.Equal(nameof(IdentifyCustomer), identifyInput.Name);
+        Assert.Equal(new IdentifyCustomerInput("ada@example.com"), identifyInput.Input);
 
         var childInput = context.ReceivedCalls()
             .Where(c => c.GetMethodInfo().Name == nameof(WorkflowContext.CallChildWorkflowAsync))

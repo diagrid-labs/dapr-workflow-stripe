@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The Dapr Conversation API is marked as evaluation-only by the SDK. -->
+    <NoWarn>$(NoWarn);DAPR_CONVERSATION</NoWarn>
     <Nullable>enable</Nullable>
 
     <IsPackable>false</IsPackable>

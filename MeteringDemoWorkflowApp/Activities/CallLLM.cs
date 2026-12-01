@@ -1,5 +1,6 @@
 ﻿using System.Net.Mime;
 using Dapr.AI.Conversation;
+using Dapr.AI.Conversation.ConversationRoles;
 using Dapr.Workflow;
 using Microsoft.AspNetCore.Identity;
 
@@ -19,20 +20,21 @@ namespace MeteringDemoWorkflowApp
         public override async Task<LLMOutput> RunAsync(WorkflowActivityContext context, LLMInput input)
         {
             _logger.LogInformation("Calling LLM with {Prompts} prompt(s).", input.Prompts.Length);
-            var conversationInputs = new List<DaprConversationInput>();
+            var conversationInputs = new List<ConversationInput>();
             foreach (var prompt in input.Prompts)
             {
-                conversationInputs.Add(new (
-                    Content: prompt,
-                    Role: DaprConversationRole.Generic,
+                conversationInputs.Add(new ConversationInput(
+                    [new UserMessage { Content = [new MessageContent(prompt)] }],
                     ScrubPII: true));
             }
             
             var conversationResponse = await _conversationClient.ConverseAsync(
-                Constants.CONVERSATION_COMPONENT,
-                conversationInputs);
+                conversationInputs,
+                new ConversationOptions(Constants.CONVERSATION_COMPONENT));
 
-           return new LLMOutput(conversationResponse.Outputs.Select(o => o.Result), IsSuccess: true);
+           return new LLMOutput(
+               conversationResponse.Outputs.Select(o => o.Choices.FirstOrDefault()?.Message.Content ?? string.Empty),
+               IsSuccess: true);
         }
     }
 

@@ -1,7 +1,6 @@
 using Dapr.AI.Conversation;
-using Dapr.Client.Autogen.Grpc.v1;
+using Dapr.AI.Conversation.ConversationRoles;
 using Dapr.Workflow;
-using Grpc.Core;
 using MeteringDemoWorkflowApp;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -10,64 +9,62 @@ using DaprGrpc = Dapr.Client.Autogen.Grpc.v1.Dapr;
 
 namespace MeteringDemoWorkflowApp.Tests;
 
-// DaprConversationClient is sealed, so it is built on top of a substituted generated gRPC
-// client. The canned LLM answers come back as a ConversationResponse.
 public class CallLLMTests
 {
-    private static AsyncUnaryCall<ConversationResponse> Respond(params string[] answers)
-    {
-        var response = new ConversationResponse();
-        foreach (var answer in answers)
-        {
-            response.Outputs.Add(new ConversationResult { Result = answer });
-        }
+    // DaprConversationClient is abstract but has no parameterless constructor.
+    private static DaprConversationClient CreateClient() =>
+        Substitute.For<DaprConversationClient>(Substitute.For<DaprGrpc.DaprClient>(), new HttpClient(), null);
 
-        return new AsyncUnaryCall<ConversationResponse>(
-            Task.FromResult(response),
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => [],
-            () => { });
-    }
+    private static ConversationResponse Respond(params string[] answers) =>
+        new(
+            answers
+                .Select(a => new ConversationResponseResult(
+                    [new ConversationResultChoice(null, 0, new ResultMessage(a))]))
+                .ToList(),
+            ConversationId: "conv-1");
 
-    private static (CallLLM Activity, DaprGrpc.DaprClient Grpc) CreateActivity()
-    {
-        var grpc = Substitute.For<DaprGrpc.DaprClient>();
-        var client = new DaprConversationClient(grpc, new HttpClient(), null);
-        return (new CallLLM(client, NullLoggerFactory.Instance), grpc);
-    }
+    private static CallLLM CreateActivity(DaprConversationClient client) =>
+        new(client, NullLoggerFactory.Instance);
 
     [Fact]
-    public async Task RunAsync_SendsEachPromptAsScrubbedInputAndReturnsTheCannedAnswers()
+    public async Task RunAsync_SendsEachPromptAsScrubbedUserInputAndReturnsTheCannedAnswers()
     {
-        var (activity, grpc) = CreateActivity();
-        ConversationRequest? sent = null;
-        grpc.ConverseAlpha1Async(
-                Arg.Do<ConversationRequest>(r => sent = r),
-                Arg.Any<CallOptions>())
+        var client = CreateClient();
+        IReadOnlyList<ConversationInput>? sent = null;
+        ConversationOptions? sentOptions = null;
+        client.ConverseAsync(
+                Arg.Do<IReadOnlyList<ConversationInput>>(i => sent = i),
+                Arg.Do<ConversationOptions>(o => sentOptions = o),
+                Arg.Any<CancellationToken>())
             .Returns(Respond("answer one", "answer two"));
 
-        var result = await activity.RunAsync(
+        var result = await CreateActivity(client).RunAsync(
             Substitute.For<WorkflowActivityContext>(),
             new LLMInput(["first prompt", "second prompt"], "cus_1"));
 
         Assert.True(result.IsSuccess);
         Assert.Equal(["answer one", "answer two"], result.Response);
 
+        Assert.Equal(Constants.CONVERSATION_COMPONENT, sentOptions!.ConversationComponentId);
         Assert.NotNull(sent);
-        Assert.Equal(Constants.CONVERSATION_COMPONENT, sent!.Name);
-        Assert.Equal(["first prompt", "second prompt"], sent.Inputs.Select(i => i.Content));
-        Assert.All(sent.Inputs, i => Assert.True(i.ScrubPII));
+        Assert.Equal(2, sent!.Count);
+        Assert.All(sent, i => Assert.True(i.ScrubPII));
+        Assert.Equal(
+            ["first prompt", "second prompt"],
+            sent.Select(i => Assert.Single(i.Messages).Content.Single().Text));
     }
 
     [Fact]
     public async Task RunAsync_WithNoOutputs_ReturnsEmptyResponse()
     {
-        var (activity, grpc) = CreateActivity();
-        grpc.ConverseAlpha1Async(Arg.Any<ConversationRequest>(), Arg.Any<CallOptions>())
+        var client = CreateClient();
+        client.ConverseAsync(
+                Arg.Any<IReadOnlyList<ConversationInput>>(),
+                Arg.Any<ConversationOptions>(),
+                Arg.Any<CancellationToken>())
             .Returns(Respond());
 
-        var result = await activity.RunAsync(
+        var result = await CreateActivity(client).RunAsync(
             Substitute.For<WorkflowActivityContext>(), new LLMInput([], "cus_1"));
 
         Assert.True(result.IsSuccess);
