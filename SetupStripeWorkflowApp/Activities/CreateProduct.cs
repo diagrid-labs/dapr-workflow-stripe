@@ -33,6 +33,7 @@ namespace WorkflowApp.SetupStripe
                 {
                     ProductCreateOptions options = GetCreateOptions(input);
                     var created = await service.CreateAsync(options);
+                    productId = created.Id;
 
                     _logger.LogInformation("Successfully created new product: {Name} {ID}.",
                         created.Name,

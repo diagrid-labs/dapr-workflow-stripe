@@ -10,7 +10,7 @@ spec:
       name: anthropicKey
       key:  anthropicKey
   - name: model
-    value: claude-3-5-haiku-20241022
+    value: claude-haiku-5-5
   - name: cacheTTL
     value: 10m
 
