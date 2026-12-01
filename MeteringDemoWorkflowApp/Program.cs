@@ -6,13 +6,7 @@ using MeteringDemoWorkflowApp;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDaprClient();
 builder.Services.AddDaprConversationClient();
-builder.Services.AddDaprWorkflow(options =>{
-    options.RegisterWorkflow<MeteringDemoWorkflow>();
-    options.RegisterWorkflow<MeteredActivityWorkflow>();
-    options.RegisterActivity<IdentifyCustomer>();
-    options.RegisterActivity<CallLLM>();
-    options.RegisterActivity<CreateMeterEvent>();
-});
+builder.Services.AddDaprWorkflow(_ => { });
 var app = builder.Build();
 
 app.MapPost("/run", async (

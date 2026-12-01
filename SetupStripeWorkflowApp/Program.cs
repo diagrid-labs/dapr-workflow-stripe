@@ -6,14 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddDaprClient();
-builder.Services.AddDaprWorkflow(options =>{
-    options.RegisterWorkflow<SetupStripeWorkflow>();
-    options.RegisterActivity<CreateCustomer>();
-    options.RegisterActivity<CreateProduct>();
-    options.RegisterActivity<CreatePrice>();
-    options.RegisterActivity<CreateMeter>();
-    options.RegisterActivity<CreateSubscription>();
-});
+builder.Services.AddDaprWorkflow(_ => { });
 var app = builder.Build();
 
 app.MapPost("/setupstripe", async (

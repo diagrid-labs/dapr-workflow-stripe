@@ -1,14 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The Dapr Conversation API is marked as evaluation-only by the SDK. -->
+    <NoWarn>$(NoWarn);DAPR_CONVERSATION</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Dapr.AI" Version="1.15.2" />
-    <PackageReference Include="Dapr.Workflow" Version="1.15.1" />
+    <PackageReference Include="Dapr.AI" Version="1.19.1" />
+    <PackageReference Include="Dapr.AspNetCore" Version="1.19.1" />
+    <PackageReference Include="Dapr.Workflow" Version="1.19.1" />
     <PackageReference Include="Stripe.net" Version="47.3.0" />
   </ItemGroup>
 
