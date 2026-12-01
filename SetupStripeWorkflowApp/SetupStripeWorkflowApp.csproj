@@ -9,7 +9,7 @@
   <ItemGroup>
     <PackageReference Include="Dapr.AspNetCore" Version="1.19.1" />
     <PackageReference Include="Dapr.Workflow" Version="1.19.1" />
-    <PackageReference Include="Stripe.net" Version="47.3.0" />
+    <PackageReference Include="Stripe.net" Version="47.4.0" />
   </ItemGroup>
 
 </Project>
